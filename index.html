@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#dcfadb" />
+  <meta name="description" content="수지구에서 모두에게 편한 안녕상점을 찾아보세요." />
+  <title>모두의마을 | 안녕할 지도</title>
+  <!-- Leaflet: 실제 조작 가능한 지도를 위한 오픈소스 라이브러리 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <style>
+    :root{
+      --green-900:#164d36;
+      --green-800:#1f5b3a;
+      --green-700:#2f7a4f;
+      --green-600:#4d9868;
+      --mint:#dcfadb;
+      --mint-strong:#c8efc2;
+      --sky:#d7e9fd;
+      --butter:#fff3c4;
+      --cream:#fbf8ee;
+      --paper:#fffefa;
+      --ink:#223b2e;
+      --muted:#718176;
+      --line:#e8eee4;
+      --shadow:0 8px 24px rgba(31,91,58,.09);
+      --shadow-hover:0 14px 32px rgba(31,91,58,.15);
+      --radius-xl:28px;
+      --radius-lg:20px;
+      --radius-md:14px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;background:linear-gradient(180deg,#e9f8f0 0,#fbf8ee 450px,#fffefa 100%);color:var(--ink);font-family:Pretendard,"Noto Sans KR","Malgun Gothic",Arial,sans-serif;line-height:1.6}
+    button,input,select,textarea{font:inherit}
+    button,a{-webkit-tap-highlight-color:transparent}
+    a{color:inherit;text-decoration:none}
+    button{cursor:pointer}
+    img{max-width:100%;display:block}
+    .skip-link{position:absolute;left:-9999px;top:8px;background:#fff;padding:10px 14px;z-index:10000;border-radius:10px}
+    .skip-link:focus{left:12px}
+    .site-header{position:sticky;top:0;z-index:1000;background:rgba(255,254,250,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(221,233,218,.8)}
+    .header-inner{max-width:1280px;margin:auto;padding:12px 26px;min-height:72px;display:flex;align-items:center;gap:24px}
+    .brand{display:flex;align-items:center;gap:9px;flex-shrink:0;color:var(--green-900);font-weight:900;font-size:1.22rem;letter-spacing:-.04em}
+    .brand-mark{width:40px;height:40px;object-fit:contain;mix-blend-mode:multiply;flex-shrink:0}
+    .main-nav{display:flex;justify-content:center;align-items:center;gap:clamp(12px,2.4vw,34px);margin:0 auto;font-size:.9rem;font-weight:700;color:#506e5b}
+    .nav-link{border:0;background:transparent;color:inherit;padding:10px 2px;position:relative;white-space:nowrap}
+    .nav-link::after{content:"";position:absolute;height:2px;background:var(--green-700);left:0;right:100%;bottom:3px;transition:right .2s}
+    .nav-link:hover::after,.nav-link.active::after{right:0}
+    .nav-link.active{color:var(--green-900)}
+    .header-actions{display:flex;align-items:center;gap:8px}
+    .icon-btn{width:40px;height:40px;border:1px solid transparent;background:transparent;color:var(--green-800);border-radius:50%;display:grid;place-items:center;transition:.2s}
+    .icon-btn:hover{background:var(--mint)}
+    .pill-btn{border:0;border-radius:999px;background:var(--green-800);color:#fff;font-weight:750;padding:10px 16px;white-space:nowrap;transition:.2s}
+    .pill-btn:hover{background:var(--green-900);transform:translateY(-1px)}
+    .menu-toggle{display:none;border:1px solid var(--line);border-radius:999px;background:white;color:var(--green-800);padding:8px 13px;font-weight:700}
+    main{max-width:1280px;padding:24px 26px 50px;margin:auto;min-height:70vh}
+    .page{display:none;animation:fade-in .28s ease both}
+    .page.active{display:block}
+    @keyframes fade-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+    .hero{min-height:500px;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch;position:relative;overflow:hidden;border-radius:var(--radius-xl);background:linear-gradient(125deg,#fff3c8 0%,#e2f8de 47%,#d7f0fb 100%);box-shadow:var(--shadow);padding:48px 42px 0}
+    .hero-copy{align-self:center;padding-bottom:38px;position:relative;z-index:2;max-width:590px}
+    h1,h2,h3,p{margin-top:0}
+    .hero h1{font-size:clamp(2rem,4vw,3.15rem);line-height:1.23;letter-spacing:-.06em;color:var(--green-900);margin:0 0 18px;font-weight:900}
+    .hero-copy p{font-size:.94rem;line-height:1.72;color:#466552;max-width:570px;margin:0 0 24px}.hero-copy p strong{display:inline-block;color:var(--green-900);font-size:1.08rem;margin-bottom:5px}
+    .primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;background:var(--green-800);color:#fff;border:0;border-radius:999px;padding:13px 21px;font-weight:800;box-shadow:0 7px 18px rgba(31,91,58,.16);transition:transform .2s,background .2s}
+    .primary-btn:hover{transform:translateY(-2px);background:var(--green-900)}
+    .secondary-btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid #cddfd0;background:#fff;color:var(--green-800);border-radius:999px;padding:12px 18px;font-weight:800;transition:transform .2s ease}
+    .secondary-btn:hover{transform:translateY(-2px)}
+    .secondary-btn:active{transform:translateY(0)}
+    .hero-actions,.about-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+    .about-art img{display:block;width:100%;height:100%;max-height:260px;object-fit:contain}
+
+    .hero-art{position:relative;align-self:stretch;min-height:325px;margin-right:-34px;overflow:hidden}
+    
+    .hero-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:8px 0 18px}
+    .shortcut-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:22px}
+    .shortcut-card{display:flex;flex-direction:column;align-items:center;text-align:center;background:rgba(255,255,255,.94);border:1px solid rgba(234,240,229,.9);border-radius:22px;padding:23px 14px 20px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s;min-height:148px}
+    .shortcut-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
+    .shortcut-icon{width:53px;height:53px;border-radius:18px;display:grid;place-items:center;background:var(--mint);color:var(--green-800);margin-bottom:9px}
+    .shortcut-card:nth-child(2) .shortcut-icon{background:var(--butter)}
+    .shortcut-card:nth-child(3) .shortcut-icon{background:var(--sky)}
+    .shortcut-card:nth-child(4) .shortcut-icon{background:#e7f3df}
+    .shortcut-card strong{color:var(--green-900);font-size:1.02rem}
+    .shortcut-card small{margin-top:4px;color:var(--muted);font-size:.81rem}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:10px 0 22px}
+    .section-head h1,.section-head h2{margin:0;color:var(--green-900);font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.25;letter-spacing:-.045em}
+    .section-head p{margin:8px 0 0;color:var(--muted);font-size:.93rem}
+    .filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:18px 0}
+    .filter-chip{background:#f2f7ed;border:1px solid transparent;color:#56725e;border-radius:999px;padding:9px 17px;font-size:.88rem;font-weight:750;transition:.2s;white-space:nowrap}
+    .filter-chip:hover{border-color:#bdd8c0;background:#e6f5e3}
+    .filter-chip.active{background:var(--green-700);color:#fff;box-shadow:0 4px 12px rgba(47,122,79,.16)}
+    .map-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:18px;align-items:stretch}
+    .panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden}
+    .map-panel{position:relative;min-height:500px;padding:10px}
+    #map{width:100%;height:480px;border-radius:15px;background:#e5f0e7;z-index:1}
+    .map-note{position:absolute;left:22px;bottom:20px;z-index:400;background:rgba(255,255,255,.94);border:1px solid #e7eee4;border-radius:11px;padding:8px 11px;font-size:.72rem;color:#627466;max-width:80%;box-shadow:0 3px 12px rgba(0,0,0,.05)}
+    .leaflet-container{font-family:inherit}
+    .leaflet-popup-content-wrapper{border-radius:14px}
+    .leaflet-popup-content{margin:12px 14px;font-family:inherit}
+    .map-pin{width:34px;height:34px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);border:3px solid white;box-shadow:0 4px 10px rgba(20,77,54,.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px}
+    .map-pin span{transform:rotate(45deg)}
+    .map-pin-category-icon{width:20px;height:20px;object-fit:contain;transform:rotate(45deg);filter:none}
+    .map-pin-count,.map-pin-fallback{transform:rotate(45deg);color:#fff;font-size:13px;font-weight:800}
+    .side-list{padding:18px;display:flex;flex-direction:column;min-height:500px}
+    .side-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:13px}
+    .side-list-head strong{font-size:.94rem;color:var(--green-900)}
+    .sort-select{border:1px solid var(--line);background:white;border-radius:999px;padding:7px 10px;color:var(--muted);font-size:.78rem;max-width:125px}
+    .store-list{display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:420px;padding:1px 4px 3px 1px}
+    .store-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;text-align:left;width:100%;border:1px solid #edf1e9;background:#fff;border-radius:15px;padding:9px;transition:.2s;color:inherit}
+    .store-row:hover{border-color:#b9dabb;box-shadow:0 5px 15px rgba(31,91,58,.08);transform:translateY(-1px)}
+    .store-thumb{height:77px;border-radius:10px;background:linear-gradient(135deg,#d7e9fd,#dcfadb);display:grid;place-items:center;color:var(--green-800);overflow:hidden;position:relative}
+    .store-thumb img{width:100%;height:100%;object-fit:cover}
+    .store-thumb .thumb-icon{font-size:1.7rem;filter:drop-shadow(0 2px 2px rgba(0,0,0,.07))}
+    .store-info{min-width:0;align-self:center}
+    .store-info strong{display:block;color:var(--green-900);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .store-info .category-line{display:block;color:var(--muted);font-size:.73rem;margin-top:2px}
+    .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+    .tag{display:inline-flex;align-items:center;border-radius:999px;background:#e8f6e5;color:#3d8053;padding:3px 8px;font-size:.68rem;font-weight:800;line-height:1.5}
+    .tag.blue{background:#e9f2fd;color:#4677aa}
+    .tag.yellow{background:#fff5d7;color:#907126}
+    .store-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    .store-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:19px;overflow:hidden;box-shadow:0 5px 16px rgba(31,91,58,.05);transition:transform .2s,box-shadow .2s;cursor:pointer}
+    .store-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-hover)}
+    .store-card-image{height:165px;background:linear-gradient(135deg,#d7e9fd,#dcfadb);position:relative;overflow:hidden;display:grid;place-items:center}
+    .store-card-image img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+    .store-card:hover .store-card-image img{transform:scale(1.04)}
+    .photo-placeholder{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--green-800);font-size:.82rem;font-weight:700}
+    .favorite-btn{position:absolute;right:10px;top:10px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.95);color:#7d8c80;display:grid;place-items:center;box-shadow:0 2px 9px rgba(0,0,0,.07)}
+    .favorite-btn.saved{color:#e77b80}
+    .store-card-body{padding:15px 16px 17px}
+    .store-card-top{display:flex;align-items:start;justify-content:space-between;gap:8px}
+    .store-card h3{margin:0;color:var(--green-900);font-size:1rem;letter-spacing:-.025em}
+    .store-card .distance{font-size:.72rem;color:var(--muted);white-space:nowrap}
+    .store-card .store-desc{font-size:.8rem;color:var(--muted);margin:6px 0 10px;min-height:2.5em}
+    .search-box{display:flex;align-items:center;gap:9px;border:1px solid #dfe8df;background:#fff;border-radius:999px;padding:10px 14px;min-width:min(100%,290px)}
+    .search-box input{border:0;outline:0;min-width:0;width:100%;background:transparent;color:var(--ink)}
+    .search-box:focus-within{border-color:var(--green-600);box-shadow:0 0 0 3px rgba(77,152,104,.12)}
+    .empty-state{padding:42px 20px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #d6e5d8;border-radius:18px}
+    .empty-state .big{font-size:2rem;margin-bottom:8px}
+    .content-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius-lg);padding:25px;box-shadow:var(--shadow)}
+    .about-hero{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center;background:linear-gradient(135deg,#f8f4d9,#e4f7df);border-radius:var(--radius-xl);padding:36px;margin-bottom:22px;overflow:hidden}
+    .about-hero h1{font-size:clamp(1.8rem,4vw,2.6rem);color:var(--green-900);line-height:1.3;letter-spacing:-.05em;margin-bottom:13px}
+    .about-hero p{color:#4b6956;max-width:560px}
+    .about-art{min-height:210px;display:grid;place-items:center}
+    .about-art svg{width:100%;max-height:260px}
+    .about-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .about-item{background:#f8fbf4;border-radius:17px;padding:22px}
+    .about-item .symbol{width:44px;height:44px;border-radius:14px;background:#e1f2d9;display:grid;place-items:center;color:var(--green-800);margin-bottom:12px}
+    .about-item h3{margin:0 0 6px;color:var(--green-900);font-size:1rem}
+    .about-item p{color:var(--muted);font-size:.88rem;margin:0}
+    .history-section{background:#fff;border:1px solid var(--line);border-radius:var(--radius-xl);padding:30px 34px;box-shadow:var(--shadow)}
+    .history-heading{margin-bottom:24px}.history-kicker{display:inline-block;color:var(--green-700);font-size:.82rem;font-weight:850;margin-bottom:5px}.history-heading h2{margin:0;color:var(--green-900);font-size:1.8rem;letter-spacing:-.04em}
+    .history-timeline{list-style:none;margin:0;padding:0;position:relative}
+    .history-timeline::before{content:"";position:absolute;left:78px;top:13px;bottom:18px;width:2px;background:#dcebd8}
+    .history-item{display:grid;grid-template-columns:80px minmax(0,1fr);gap:22px;position:relative;padding:0 0 22px}
+    .history-item:last-child{padding-bottom:0}
+    .history-year{position:relative;z-index:1;color:var(--green-800);font-size:1.2rem;font-weight:900;letter-spacing:-.03em;background:transparent;border:0;border-radius:0;width:76px;height:42px;display:grid;place-items:center}
+    .history-content{background:#f8fbf4;border:1px solid #edf3e8;border-radius:16px;padding:16px 19px;color:#536b59;font-size:.92rem}
+    .history-content p{margin:0}.history-content ul{margin:0;padding-left:19px}.history-content li+li{margin-top:8px}
+    .creator-note{margin-top:18px;padding:25px 30px;background:#f8fbf4;border:1px solid #edf3e8;border-radius:var(--radius-xl)}
+    .creator-names{margin:0 0 13px;color:var(--green-800);font-size:.9rem;font-weight:800}
+    .creator-quote{margin:0;color:#536b59;font-size:1rem;line-height:1.9;letter-spacing:-.02em}
+    @media(max-width:640px){.creator-note{padding:20px 18px}.creator-quote{font-size:.92rem}}
+    .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,.93fr);gap:22px;align-items:stretch}
+    .detail-back-button{position:sticky;top:78px;z-index:950;display:inline-flex;margin:0 0 18px 0;background:rgba(255,255,255,.97);box-shadow:0 3px 12px rgba(24,66,42,.12)}
+    .detail-layout>div:first-child{min-height:620px}
+    .detail-gallery{display:grid;grid-template-columns:1fr;grid-template-rows:minmax(430px,1fr) 180px;gap:12px;height:100%;min-height:620px}
+    .detail-main-photo{grid-column:1;grid-row:1;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#d7e9fd,#dcfadb);display:grid;place-items:center}
+    .detail-small-photo{border-radius:15px;overflow:hidden;background:linear-gradient(135deg,#fff3c4,#dff5d8);display:grid;place-items:center}
+    .detail-map-preview{position:relative;display:block;grid-column:1;grid-row:2;min-width:0;min-height:0;aspect-ratio:auto;background:#e8f1e7;cursor:pointer}
+    .detail-mini-map{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+    .detail-map-caption{position:absolute;left:8px;bottom:8px;z-index:500;background:rgba(255,255,255,.94);color:var(--green-900);border:1px solid #e6eee3;border-radius:8px;padding:4px 8px;font-size:.72rem;font-weight:800;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .detail-map-unavailable{padding:12px;text-align:center;color:var(--muted);font-size:.78rem}
+    .detail-gallery img{width:100%;height:100%;object-fit:cover}
+    .detail-title-row{display:flex;align-items:start;gap:12px;flex-wrap:wrap}
+    .detail-title-row h1{font-size:clamp(1.7rem,3vw,2.3rem);letter-spacing:-.05em;color:var(--green-900);margin:0}
+    .detail-category{color:var(--muted);margin:7px 0 12px;font-size:.91rem}
+    .detail-desc{color:#5e7164;font-size:.93rem}
+    .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:17px 0}
+    .feature{border:1px solid #e9efe6;border-radius:15px;padding:13px 10px;text-align:center;background:#fff;min-width:0}
+    .feature-icon{width:68px;height:68px;border-radius:14px;background:#f7fbf4;color:var(--green-800);display:grid;place-items:center;margin:0 auto 9px;overflow:hidden}
+    .feature-icon img{width:100%;height:100%;object-fit:contain;padding:2px}
+    .feature strong{display:block;color:var(--green-900);font-size:.82rem;line-height:1.35}
+    .feature small{display:block;color:var(--muted);font-size:.76rem;margin-top:4px;line-height:1.45}
+    .guide-feature-grid .feature{padding:17px 12px;min-height:148px}
+    .guide-feature-grid .feature-icon{width:82px;height:82px;margin-bottom:10px;background:#fff;border:1px solid #edf2e9}
+    .detail-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 0}
+    .detail-feature-grid .feature{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:0 12px;text-align:left;padding:12px;min-height:100px}
+    .detail-feature-grid .feature-icon{grid-column:1;grid-row:1;width:72px;height:72px;margin:0;background:#f7fbf4}
+    .detail-feature-grid .feature-copy{grid-column:2;min-width:0}
+    .detail-feature-grid .feature strong{font-size:.83rem}
+    .detail-feature-grid .feature small{font-size:.76rem}
+    .detail-feature-grid .feature-note{font-size:.69rem;color:#68796d}
+    .detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin:17px 0 21px}
+    .detail-tabs{display:flex;gap:19px;overflow:auto;border-bottom:1px solid var(--line);margin:23px 0 17px}
+    .detail-tab{background:none;border:0;padding:12px 2px;color:var(--muted);font-weight:800;white-space:nowrap;border-bottom:2px solid transparent}
+    .detail-tab.active{color:var(--green-800);border-color:var(--green-800)}
+    .tab-panel{display:none;color:#566b5d;font-size:.91rem}
+    .tab-panel.active{display:block;animation:fade-in .2s ease}
+    .info-list{display:grid;grid-template-columns:115px 1fr;gap:11px 14px;margin:0}
+    .info-list dt{color:var(--muted)}.info-list dd{margin:0;color:var(--ink);font-weight:650}
+    .note-box{padding:15px 17px;background:#f5faef;border-radius:14px;border:1px solid #e7f1de;color:#53715b;font-size:.86rem}
+    .site-footer{max-width:1280px;margin:0 auto;padding:0 26px 34px;color:#728276;font-size:.8rem}
+    .footer-inner{border-top:1px solid #e5ece2;padding-top:20px;display:flex;justify-content:space-between;gap:15px;align-items:center}
+    .footer-brand{font-weight:850;color:var(--green-800)}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(18,40,28,.45);z-index:3000;padding:20px;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+    .modal-backdrop.open{display:flex;animation:fade-in .18s ease}
+    .modal{background:#fffefa;max-width:720px;width:100%;max-height:min(90vh,900px);overflow:auto;border-radius:24px;padding:24px;box-shadow:0 25px 80px rgba(12,44,26,.25);position:relative}
+    .modal-close{position:absolute;right:16px;top:16px;width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);background:#fff;border-radius:50%;color:var(--green-800);z-index:2}
+    .modal h2{color:var(--green-900);letter-spacing:-.04em;margin:0 45px 4px 0}
+    .modal p{color:var(--muted);font-size:.9rem}
+    .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--green-900);color:#fff;padding:12px 17px;border-radius:999px;z-index:5000;box-shadow:var(--shadow);font-size:.88rem;transition:.25s;max-width:calc(100% - 32px);text-align:center}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .mobile-bottom-nav{display:none}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    @media(max-width:1000px){
+      .header-inner{gap:14px;padding:12px 18px}.main-nav{gap:16px}.header-actions .pill-btn{display:none}
+      main{padding:20px 18px 42px}.hero{padding:35px 27px 0;grid-template-columns:.9fr 1.1fr}.hero-art{margin-right:-24px}
+      .map-layout{grid-template-columns:minmax(0,1.3fr) minmax(265px,.9fr)}.store-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .site-footer{padding-left:18px;padding-right:18px}
+    }
+    @media(max-width:760px){
+      .header-inner{min-height:64px;padding:9px 15px;justify-content:space-between}.brand{font-size:1.12rem}.brand-mark{width:30px;height:30px}
+      .menu-toggle{display:block}.main-nav{display:none;position:absolute;left:12px;right:12px;top:calc(100% + 5px);margin:0;padding:13px;background:#fff;border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);flex-direction:column;align-items:stretch;gap:2px}
+      .main-nav.open{display:flex;animation:fade-in .18s ease}.nav-link{text-align:left;padding:12px;border-radius:10px}.nav-link.active{background:#edf8e9}.nav-link::after{display:none}
+      .header-actions{gap:2px}.header-actions .icon-btn{width:36px;height:36px}
+      main{padding:15px 13px 38px}.hero{grid-template-columns:1fr;padding:31px 23px 0;min-height:auto;border-radius:24px;gap:0}.hero-copy{padding-bottom:8px}.hero h1{font-size:clamp(2rem,8vw,2.7rem)}.hero-copy p{font-size:.93rem}.hero-art{min-height:250px;margin:0 -21px}.hero-art img{padding:0}
+      .shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:13px}.shortcut-card{min-height:135px;padding:17px 10px;border-radius:18px}.shortcut-icon{height:46px;width:46px;border-radius:15px}.shortcut-card small{font-size:.75rem}
+      .section-head{align-items:start;flex-direction:column;margin:7px 0 16px;gap:12px}.section-head .search-box{width:100%}.map-layout{grid-template-columns:1fr}.map-panel{min-height:365px;padding:7px}#map{height:350px}.map-note{left:15px;bottom:14px}.side-list{min-height:auto;padding:14px}.store-list{max-height:none}.store-row{grid-template-columns:74px minmax(0,1fr)}
+      .store-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.store-card{border-radius:15px}.store-card-image{height:120px}.store-card-body{padding:12px}.store-card h3{font-size:.91rem}.store-card .store-desc{font-size:.75rem;min-height:0}.store-card .distance{display:none}.store-card .tags{gap:4px}.tag{font-size:.64rem;padding:3px 6px}
+      .about-hero{grid-template-columns:1fr;padding:25px 22px;gap:0}.about-art{min-height:150px;max-height:200px}.about-grid{grid-template-columns:1fr;gap:11px}.about-item{padding:17px}
+      .history-section{padding:23px 17px}.history-timeline::before{left:59px}.history-item{grid-template-columns:61px minmax(0,1fr);gap:13px}.history-year{width:60px;height:38px;font-size:1rem}.history-content{padding:14px;font-size:.85rem}
+      .detail-layout{grid-template-columns:1fr}.detail-layout>div:first-child{min-height:0}.detail-gallery{grid-template-columns:1fr;grid-template-rows:minmax(280px,62vw) 170px;height:auto;min-height:0}.guide-feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.detail-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-tabs{gap:17px}.content-card{padding:17px}.info-list{grid-template-columns:96px 1fr}
+      .footer-inner{flex-direction:column;align-items:flex-start;gap:7px}.mobile-bottom-nav{position:fixed;display:flex;bottom:0;left:0;right:0;z-index:900;background:rgba(255,254,250,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:7px 9px calc(7px + env(safe-area-inset-bottom));justify-content:space-around}.bottom-link{display:flex;flex-direction:column;align-items:center;gap:2px;color:#6b8272;font-size:.66rem;min-width:56px;border:0;background:transparent;padding:3px 5px}.bottom-link svg{width:20px;height:20px}.bottom-link.active{color:var(--green-800);font-weight:850}.site-footer{padding-bottom:86px}
+      .modal-backdrop{padding:10px}.modal{padding:20px 16px;border-radius:20px}.modal-close{right:12px;top:12px}
+    }
+    @media(max-width:400px){.detail-feature-grid{grid-template-columns:1fr}.guide-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.store-grid{grid-template-columns:1fr}.store-card-image{height:160px}.filter-chip{padding:8px 12px;font-size:.82rem}.hero{padding-left:19px;padding-right:19px}.feature strong{font-size:.72rem}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+<a class="skip-link" href="#main">본문 바로가기</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a href="#home" class="brand" aria-label="모두의마을 홈" data-route="home">
+      <img class="brand-mark" src="images/brand-logo.jpg" alt="" aria-hidden="true" />
+      <span>모두의마을</span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav">메뉴 ☰</button>
+    <nav class="main-nav" id="mainNav" aria-label="주요 메뉴">
+      <button class="nav-link active" data-route="home">홈</button>
+      <button class="nav-link" data-route="map">지도보기</button>
+      <button class="nav-link" data-route="stores">상점찾기</button>
+      <button class="nav-link" data-route="guide">이용안내</button>
+      <button class="nav-link" data-route="about">모두의마을 소개</button>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn" id="headerSearch" aria-label="상점 검색" title="상점 검색"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+      <button class="icon-btn" id="favoritesButton" aria-label="즐겨찾기 상점" title="즐겨찾기 상점"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.8 8.8c0 5.1-8.8 10.1-8.8 10.1S3.2 13.9 3.2 8.8A4.7 4.7 0 0 1 12 6.2a4.7 4.7 0 0 1 8.8 2.6Z"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HOME -->
+  <section class="page active" id="page-home" aria-labelledby="home-title">
+    <div class="hero">
+      <div class="hero-copy">
+        
+        <h1 id="home-title">안녕할 지도</h1>
+        <p class="hero-intro"><strong>안녕할 지도란?</strong><br>누구에게나 평범하게 건네는 말, 안녕하세요에서 비롯된 이름입니다. 첫 시작은 장애인을 위한 지도에서 시작했습니다. 휠체어가 편하면 유모차도 편하고, 느린 손님에게도 편하면 노인에게도 편하고, 모두에게 안녕할 곳이 이 사회의 누구에게나 안녕할 곳입니다. 안녕할 지도, 모두에게 편한 지도입니다.</p>
+        <div class="hero-actions"><button class="primary-btn" data-route="map">지도 둘러보기 <span aria-hidden="true">→</span></button><a class="secondary-btn" href="https://map.naver.com/p/favorite/myPlace/folder/85c341ee7db942b194e2d7011dde5e1a" target="_blank" rel="noopener noreferrer">네이버 지도로 모아보기</a></div>
+      </div>
+      <div class="hero-art">
+        <img src="images/hero-logo.png" alt="모두의마을 글자 주위로 다양한 사람들이 손을 잡고 있는 로고" />
+      </div>
+    </div>
+    <div class="shortcut-grid" aria-label="바로가기">
+      <button class="shortcut-card" data-route="map"><span class="shortcut-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><strong>상점 지도</strong><small>수지구 내 안녕상점을 찾아보세요</small></button>
+      <button class="shortcut-card" data-route="stores"><span class="shortcut-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h18l-2-6H5zM5 10v10h14V10M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span><strong>상점 찾기</strong><small>수지구 동별로 찾아보세요</small></button>
+      <button class="shortcut-card" data-route="guide"><span class="shortcut-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h4M10 13h6m-6 4h6"/><path d="m3 8 1.5 1.5L7 7"/></svg></span><strong>이용 안내</strong><small>접근성 정보를 확인하는 법</small></button>
+      <button class="shortcut-card" data-route="about"><span class="shortcut-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-2.3A5.7 5.7 0 0 1 8.2 12h1.6a5.7 5.7 0 0 1 5.7 5.7V20M17 4.5a3.5 3.5 0 0 1 0 6.8M18 13a4.6 4.6 0 0 1 3.5 4.5V20"/></svg></span><strong>모두의마을 소개</strong></button>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section class="page" id="page-map" aria-labelledby="map-title">
+    <div class="section-head"><div><h1 id="map-title">수지구 안녕할지도</h1><p>수지구 내 모두에게 편한 곳이 표시됩니다. 최신 정보가 필요한 경우 한 번 더 확인해 주세요.</p></div><button class="secondary-btn" data-route="stores">목록으로 보기 ↗</button></div>
+    <div class="filter-row" id="mapFilters"></div>
+    <div class="map-layout">
+      <div class="panel map-panel"><div id="map" role="application" aria-label="수지구 안녕할 지도"></div><div class="map-note">ⓘ 마커를 누르면 해당 건물의 상점 목록을 확인할 수 있어요. 정확한 매장 위치는 네이버 지도에서 확인해 주세요.</div></div>
+      <aside class="panel side-list"><div class="side-list-head"><strong id="mapResultCount">주변 상점</strong><span class="sort-label">이름순</span></div><div class="store-list" id="mapStoreList"></div></aside>
+    </div>
+  </section>
+
+  <!-- STORES -->
+  <section class="page" id="page-stores" aria-labelledby="stores-title">
+    <div class="section-head"><div><h1 id="stores-title">상점 찾기</h1><p>원하는 업종을 선택하고, 안녕상점 정보를 확인하세요.</p></div><label class="search-box"><span aria-hidden="true">⌕</span><input id="storeSearch" type="search" placeholder="상점명으로 검색하기" aria-label="상점명으로 검색하기" /></label></div>
+    <div class="filter-row" id="storeFilters"></div>
+    <div class="store-grid" id="storeGrid"></div>
+  </section>
+
+  <!-- GUIDE -->
+  <section class="page" id="page-guide" aria-labelledby="guide-title">
+    <div class="section-head"><div><h1 id="guide-title">이용 안내</h1><p>모두의마을에서 제공하는 접근성 정보를 읽는 방법을 안내합니다.</p></div></div>
+    <div class="content-card" style="margin-bottom:18px">
+      <h2 style="color:var(--green-900);font-size:1.25rem">접근성 정보는 이렇게 확인하세요</h2>
+      <p style="color:var(--muted)">상점마다 확인된 시설 정보가 다를 수 있어요. 방문 전에 필요한 항목을 살펴보고, 최신 정보가 필요한 경우 상점에 한 번 더 확인해 주세요.</p>
+      <div class="feature-grid guide-feature-grid">
+        <div class="feature"><div class="feature-icon"><img src="images/icons/ramp.png" alt="" /></div><strong>경사로</strong><small>출입구 진입 조건</small></div>
+        <div class="feature"><div class="feature-icon"><img src="images/icons/automatic-door.png" alt="" /></div><strong>자동출입문</strong><small>출입문 이용 방식</small></div>
+        <div class="feature"><div class="feature-icon"><img src="images/icons/accessible-parking.png" alt="" /></div><strong>장애인 주차</strong><small>전용 주차구역 여부</small></div>
+        <div class="feature"><div class="feature-icon"><img src="images/icons/open-restroom.png" alt="" /></div><strong>개방화장실</strong><small>화장실 개방 여부</small></div>
+        <div class="feature"><div class="feature-icon"><img src="images/icons/accessible-restroom.png" alt="" /></div><strong>장애인화장실</strong><small>장애인화장실 여부</small></div>
+        <div class="feature"><div class="feature-icon"><img src="images/icons/elevator.png" alt="" /></div><strong>엘리베이터</strong><small>건물 내 엘리베이터 여부</small></div>
+      </div>
+    </div>
+    <div class="about-grid">
+      <div class="about-item"><div class="symbol">①</div><h3>상점을 찾아보세요</h3><p>지도에서 위치를 확인하거나 상점 찾기에서 업종과 이름으로 검색할 수 있어요.</p></div>
+      <div class="about-item"><div class="symbol">②</div><h3>필요한 항목을 살펴보세요</h3><p>상점 상세 페이지에서 출입구, 출입문, 주차, 화장실 정보를 확인해 주세요.</p></div>
+      <div class="about-item"><div class="symbol">③</div><h3>정보를 신중하게 이용해 주세요</h3><p>현장 상황은 달라질 수 있으며, 정보가 미확인인 경우 설치되지 않았다는 의미가 아닙니다.</p></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="page" id="page-about" aria-labelledby="about-title">
+    <div class="about-hero">
+      <div><h1 id="about-title">모두가 편한 마을을 위해</h1><p>우리는 수지구가 모두에게 편한 마을이 될 수 있도록 안녕할 지도를 제작합니다.</p><div class="about-actions"><button class="primary-btn" data-route="map">지도 둘러보기→</button><a class="secondary-btn" href="https://map.naver.com/p/favorite/myPlace/folder/85c341ee7db942b194e2d7011dde5e1a" target="_blank" rel="noopener noreferrer">네이버 지도로 모아보기</a></div></div>
+      <div class="about-art"><img src="images/about-characters.png" alt="다양한 모습의 다섯 사람이 나란히 서 있는 그림" /></div>
+    </div>
+    <section class="history-section" aria-labelledby="history-title">
+      <div class="history-heading">
+        <span class="history-kicker">함께 만들어 온 발걸음</span>
+        <h2 id="history-title">연혁</h2>
+      </div>
+      <ol class="history-timeline">
+        <li class="history-item">
+          <div class="history-year">2023</div>
+          <div class="history-content"><p>지역 주민이 직접 추천한 장애인과 비장애인 모두 몸과 마음을 편하게 하는 상점 소개</p></div>
+        </li>
+        <li class="history-item">
+          <div class="history-year">2024</div>
+          <div class="history-content"><ul><li>장애인의 행복한 미래를 위해 후원과 나눔을 실천하는 상점 소개</li><li>글과 말로 소통이 어려운 분들에게 그림 설명이 가능한 상점 소개</li></ul></div>
+        </li>
+        <li class="history-item">
+          <div class="history-year">2025</div>
+          <div class="history-content"><p>고령장애인을 함께 돌보기 위해 사회적 공감을 실천하는 상점 소개</p></div>
+        </li>
+        <li class="history-item">
+          <div class="history-year">2026</div>
+          <div class="history-content"><p>수지구 죽전3동에서 모두가 편리하게 이용할 수 있는 상점 소개</p></div>
+        </li>
+      </ol>
+    </section>
+    <section class="creator-note" aria-label="제작자 소개와 프로젝트 소감">
+      <p class="creator-names">만든이: 모두의마을 (박시현, 김지우, 유새영, 김영훈, 하정민)</p>
+      <blockquote class="creator-quote">“무심코 지나쳤던 곳들이 누군가에게는 엄청난 장애물이 될 수 있다는 것을 느꼈습니다. 일상생활에서 모두가 어떻게 하면 편하게 이용할 수 있을지 고민하게 됩니다.”</blockquote>
+    </section>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="page" id="page-detail" aria-labelledby="detail-title">
+    <button class="secondary-btn detail-back-button" id="backFromDetail">← 목록으로 돌아가기</button>
+    <div class="detail-layout">
+      <div>
+        <div class="detail-gallery" id="detailGallery"></div>
+      </div>
+      <div class="content-card">
+        <div class="detail-title-row"><h1 id="detail-title">상점 이름</h1></div>
+        <p class="detail-category" id="detailCategory"></p>
+        <div class="detail-actions"><button class="primary-btn" id="detailMapButton">우리 지도에서 위치 보기 ↗</button><a class="secondary-btn" id="detailNaverLink" href="#" target="_blank" rel="noopener noreferrer">네이버 지도에서 보기 ↗</a><button class="secondary-btn" id="detailFavorite">♡ 즐겨찾기</button></div>
+        <h2 style="color:var(--green-900);font-size:1.15rem;margin:22px 0 10px">상세정보</h2>
+        <dl class="info-list"><dt>주소</dt><dd id="detailAddress">주소 정보 확인 필요</dd></dl>
+        <section class="detail-access-section" aria-labelledby="detail-access-heading">
+          <h2 id="detail-access-heading" style="color:var(--green-900);font-size:1.15rem;margin:24px 0 8px">접근성 정보</h2>
+          <p style="color:var(--muted);font-size:.84rem;margin-bottom:12px">확인된 시설과 이용 조건을 살펴보세요.</p>
+          <div class="feature-grid detail-feature-grid" id="detailFeatures"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer"><div class="footer-inner"><div><div class="footer-brand">⌂ 모두의마을</div><div>안녕할 지도를 제작합니다.</div></div><div>©모두의마을</div></div></footer>
+<nav class="mobile-bottom-nav" aria-label="모바일 주요 메뉴">
+  <button class="bottom-link active" data-route="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10 12 3l9 7v10h-6v-6H9v6H3Z"/></svg>홈</button>
+  <button class="bottom-link" data-route="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15m6-12v15"/></svg>지도</button>
+  <button class="bottom-link" data-route="stores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10h18l-2-6H5zM5 10v10h14V10M9 20v-6h6v6"/></svg>상점 찾기</button>
+  <button class="bottom-link" data-route="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>모두의마을</button>
+</nav>
+<div class="modal-backdrop" id="searchModal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle"><div class="modal"><button class="modal-close" data-close-modal="searchModal" aria-label="닫기">✕</button><h2 id="searchModalTitle">상점 검색</h2><p>찾고 싶은 상점 이름을 입력해 주세요.</p><label class="search-box" style="width:100%"><span>⌕</span><input id="modalSearchInput" type="search" placeholder="예: 카페, 치과" /></label><div id="modalSearchResults" style="margin-top:16px"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+/*
+  모두의마을 시안 웹사이트
+  - 간단한 수정: 아래 STORES 배열에서 상점 이름/업종/설명/접근성 정보 변경
+  - 실제 상점 사진: photo 속 URL을 본인 사진 경로(예: images/store1.jpg)로 변경
+  - 실제 지도: 각 상점 lat, lng를 조사한 정확한 좌표로 변경
+  - 이 파일은 데이터베이스가 없는 정적 데모입니다. 변경 사항은 이 파일을 수정해 GitHub에 다시 올리면 반영됩니다.
+*/
+
+const GOOGLE_FORM_URL = ""; // Google Forms 주소를 연결할 때 입력
+const CATEGORIES = ["전체", "음식점", "카페", "마트", "의료", "이미용", "기타"];
+
+// 사용자가 제공한 네이버 플레이스 고유 ID. 이름+주소 검색이 아니라 해당 업체 상세로 직접 이동합니다.
+const NAVER_PLACE_IDS = {
+  "food-cheongsil": "12011896",
+  "food-hongkong": "19542888",
+  "cafe-compose": "1190658082",
+  "cafe-suda": "36261710",
+  "cafe-sorak": "1948855346",
+  "cafe-ediya": "1011538258",
+  "market-call": "19300041",
+  "market-gs25": "1697478338",
+  "medical-open-pharmacy": "38420273",
+  "medical-asan": "2062166512",
+  "medical-dankook": "13584128",
+  "beauty-gungseo": "2018579967",
+  "beauty-live-nail": "2026708574",
+  "other-community": "1384209098",
+  "other-park": "36144559",
+};
+
+/*
+  상점 정보는 사용자가 제공한 주소와 접근성 조사 내용을 반영했습니다.
+  위도·경도는 상점 출입구가 아니라 도로명주소의 건물 위치 기준입니다.
+  같은 건물 안의 여러 상점은 지도에서 하나의 마커로 묶어 보여줍니다.
+  사진은 실제 현장 사진을 제공받지 않아 빈 값으로 두었습니다.
+*/
+const STORES = [
+  // 사용자가 확정한 최종 17개 상점 목록
+  {id:"food-cheongsil",name:"청실홍실",category:"음식점",type:"분식·떡",address:"경기 용인시 수지구 대지로 58",lat:37.328786725786,lng:127.11521568613,distance:"죽전3동",description:"죽전3동에서 접근성 정보를 확인할 수 있도록 조사 내용을 정리한 상점입니다.",ramp:"설치",door:"미설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/food-cheongsil.jpg",icon:"🍡",color:"#e09e8d"},
+  {id:"cafe-mega",name:"메가MGC커피 죽전중앙점",category:"카페",type:"커피전문점",address:"경기 용인시 수지구 대지로 46 1층",lat:37.32836,lng:127.11472,distance:"죽전3동",description:"출입구 경사로와 휠체어 통행에 필요한 기본 공간을 확인했습니다. 엘리베이터와 화장실은 이용 조건을 추가로 확인해야 합니다.",ramp:"설치",door:"미설치",parking:"미설치",restroom:"미설치",accessibleRestroom:"미설치",elevator:"설치",featureNotes:{ramp:"경사로 표면에 미끄럼 방지 처리 없음",door:"자동문은 없으나 출입문 너비 90cm 이상, 바닥 이동 방해 요소 없음",parking:"장애인 전용 주차구역 없음",restroom:"화장실 이용 시 계단 이용 필수",accessibleRestroom:"휠체어 접근·내부 이용 가능한 장애인 화장실 없음",elevator:"엘리베이터는 있으나 휠체어 회전 공간이 부족하고 버튼 높이가 적절하지 않음"},status:"사용자 제공 조사 정보",photo:"images/shops/cafe-mega.jpg",icon:"☕",color:"#eec078"},
+  {id:"cafe-suda",name:"커피수다",category:"카페",type:"커피전문점",address:"경기 용인시 수지구 대지로 58 선진포리스트 가동 101호",lat:37.328786725786,lng:127.11521568613,distance:"죽전3동",description:"출입구에 단차가 없는 것으로 조사되었습니다.",ramp:"설치",door:"미설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/cafe-suda.jpg",icon:"☕",color:"#eec078"},
+  {id:"medical-open-pharmacy",name:"열린온누리약국",category:"의료",type:"약국",address:"경기 용인시 수지구 대지로 43 금강플라자 1층 107호",lat:37.3286329409948,lng:127.114253936688,distance:"죽전3동",description:"죽전3동에서 접근성 정보를 확인할 수 있도록 조사 내용을 정리한 상점입니다.",ramp:"설치",door:"설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/medical-open-pharmacy.png",icon:"✚",color:"#96b5d2"},
+  {id:"medical-asan",name:"아산필내과의원",category:"의료",type:"내과",address:"경기 용인시 수지구 대지로 39 양지프라자 4층 401, 402, 403호",lat:37.3283745,lng:127.1138339,distance:"죽전3동",description:"출입구 경사로와 자동출입문, 장애인 주차공간, 개방화장실 및 엘리베이터를 확인했습니다.",ramp:"설치",door:"설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/medical-asan.png",icon:"✚",color:"#96b5d2"},
+  {id:"medical-dankook",name:"단국대학교 치과대학 죽전치과병원",category:"의료",type:"치과병원",address:"경기 용인시 수지구 죽전로 152 단국대학교 죽전캠퍼스 죽전치과병원",lat:37.3233333,lng:127.12585,distance:"죽전3동",description:"상점 주소를 등록했습니다. 접근성 정보는 아직 입력되지 않았습니다.",ramp:"미기재",door:"미기재",parking:"미기재",restroom:"미기재",accessibleRestroom:"미기재",elevator:"미기재",note:"접근성 정보 미기재",status:"접근성 정보 미기재",photo:"images/shops/medical-dankook.jpg",icon:"✚",color:"#96b5d2"},
+  {id:"beauty-gungseo",name:"궁서채 죽전점",category:"이미용",type:"미용실",address:"경기 용인시 수지구 대지로 39 2층 201호 궁서채 죽전점",lat:37.3283745,lng:127.1138339,distance:"죽전3동",description:"출입구에 단차가 없는 것으로 조사되었습니다.",ramp:"설치",door:"미설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/beauty-gungseo.jpg",icon:"✂️",color:"#9482ad"},
+  {id:"beauty-live-nail",name:"리브네일",category:"이미용",type:"네일샵",address:"경기 용인시 수지구 대지로 58 나동 1층 115호 리브네일",lat:37.328786725786,lng:127.11521568613,distance:"죽전3동",description:"죽전3동에서 접근성 정보를 확인할 수 있도록 조사 내용을 정리한 상점입니다.",ramp:"미설치",door:"미설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/beauty-live-nail.jpg",icon:"✂️",color:"#9482ad"},
+  {id:"other-community",name:"죽전3동 행정복지센터",category:"기타",type:"공공기관",address:"경기 용인시 수지구 대지로 42",lat:37.328164444364,lng:127.11426422656,distance:"죽전3동",description:"죽전3동 주민을 위한 행정복지센터입니다. 접근성 정보는 아직 입력되지 않았습니다.",ramp:"미기재",door:"미기재",parking:"미기재",restroom:"미기재",accessibleRestroom:"미기재",elevator:"미기재",note:"접근성 정보 미기재",status:"접근성 정보 미기재",photo:"images/shops/other-community.jpg",icon:"🏛️",color:"#ababaa"},
+  {id:"other-park",name:"죽전체육공원",category:"기타",type:"공원·체육시설",address:"경기 용인시 수지구 죽전동 555-4",lat:37.330301,lng:127.113401,distance:"죽전3동",description:"지역 주민이 이용할 수 있는 체육공원입니다. 접근성 정보는 아직 입력되지 않았습니다.",ramp:"미기재",door:"미기재",parking:"미기재",restroom:"미기재",accessibleRestroom:"미기재",elevator:"미기재",note:"접근성 정보 미기재",status:"접근성 정보 미기재",photo:"images/shops/other-park.jpg",icon:"🌳",color:"#ababaa"},
+  {id:"cafe-compose",name:"컴포즈커피 용인죽전중앙점",category:"카페",type:"커피전문점",address:"경기 용인시 수지구 대지로 58 가동 109호",lat:37.328786725786,lng:127.11521568613,distance:"죽전3동",description:"죽전3동에서 접근성 정보를 확인할 수 있도록 조사 내용을 정리한 상점입니다.",ramp:"설치",door:"미설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/cafe-compose.jpg",icon:"☕",color:"#eec078"},
+  {id:"market-call",name:"콜마트",category:"마트",type:"마트",address:"경기 용인시 수지구 대지로 35",lat:37.328173463757,lng:127.11353249802,distance:"죽전3동",description:"출입구에 단차가 없는 것으로 조사되었습니다.",ramp:"설치",door:"설치",parking:"미설치",restroom:"미설치",accessibleRestroom:"미설치",elevator:"없음(1층)",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/market-call.jpg",icon:"🛒",color:"#7daa7e"},
+  {id:"food-hongkong",name:"홍콩반점0410 죽전단대점",category:"음식점",type:"중식",address:"경기 용인시 수지구 죽전로144번길 7-5 단대로데오타워 106호",lat:37.323484247706,lng:127.12423583823,distance:"죽전3동",description:"상점 주소를 등록했습니다. 접근성 정보는 아직 입력되지 않았습니다.",ramp:"미기재",door:"미기재",parking:"미기재",restroom:"미기재",accessibleRestroom:"미기재",elevator:"미기재",note:"접근성 정보 미기재",status:"접근성 정보 미기재",photo:"images/shops/food-hongkong.jpg",icon:"🍜",color:"#e09e8d"},
+  {id:"cafe-ediya",name:"이디야 단대죽전점",category:"카페",type:"커피전문점",address:"경기 용인시 수지구 죽전로144번길 7-5 108호",lat:37.323484247706,lng:127.12423583823,distance:"죽전3동",description:"죽전3동에서 접근성 정보를 확인할 수 있도록 조사 내용을 정리한 상점입니다.",ramp:"미설치",door:"미설치",parking:"미설치",restroom:"미설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/cafe-ediya.jpg",icon:"☕",color:"#eec078"},
+  {id:"cafe-sorak",name:"카페, 소락",category:"카페",type:"카페",address:"경기 용인시 수지구 정든로6번길 5 1층",lat:37.326859058682,lng:127.11327424523,distance:"죽전3동",description:"화장실을 이용하려면 계단을 이용해야 하는 것으로 조사되었습니다.",ramp:"설치",door:"미설치",parking:"미설치",restroom:"미설치",accessibleRestroom:"미설치",elevator:"설치(1층)",note:"화장실 이용 시 계단 이용이 필수인 것으로 기록되었습니다. 상점 출입구와 화장실 접근성을 구분해 확인해 주세요.",status:"사용자 제공 조사 정보",photo:"images/shops/cafe-sorak.jpg",icon:"☕",color:"#eec078"},
+  {id:"market-gs25",name:"GS25 죽전솔하임점",category:"마트",type:"편의점",address:"경기 용인시 수지구 정든로 5",lat:37.327515,lng:127.113551,distance:"죽전3동",description:"죽전3동에서 접근성 정보를 확인할 수 있도록 조사 내용을 정리한 상점입니다.",ramp:"설치",door:"미설치",parking:"설치",restroom:"미설치",accessibleRestroom:"설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/market-gs25.jpg",icon:"🛒",color:"#7daa7e"},
+  {id:"food-mansbread",name:"만스브레드",category:"음식점",type:"빵집",address:"경기 용인시 수지구 대지로 43 금강프라자 1층 112호",lat:37.328164444364,lng:127.11426422656,distance:"죽전3동",description:"출입구 경사로와 장애인 주차구역, 엘리베이터 및 개방형 화장실을 확인했습니다.",ramp:"설치",door:"미설치",parking:"설치",restroom:"설치",accessibleRestroom:"미설치",elevator:"설치",note:"",status:"사용자 제공 조사 정보",photo:"images/shops/food-mansbread.jpg",icon:"🥐",color:"#e09e8d"},
+];
+
+let currentRoute = "home";
+let currentStoreId = STORES[0].id;
+let currentCategory = "전체";
+let mapCategory = "전체";
+let leafletMap = null;
+let markerLayer = null;
+let detailMiniMap = null;
+let toastTimer = null;
+let previousRoute = "stores";
+let searchModalReturnRoute = "home";
+let favorites = new Set();
+try { favorites = new Set(JSON.parse(localStorage.getItem("modu-village-favorites") || "[]")); } catch (_) {}
+
+const $ = (selector, root=document) => root.querySelector(selector);
+const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const iconFor = category => ({"음식점":"🍽️","카페":"☕","마트":"🛒","의료":"✚","이미용":"✂️","기타":"⌂"}[category] || "⌂");
+const statusLabel = value => {
+  const v = String(value || "").trim();
+  if (/^(설치|단차 없음)/.test(v)) return "O";
+  if (/^(미설치|없음)/.test(v)) return "X";
+  return "";
+};
+function showToast(message){const node=$("#toast");node.textContent=message;node.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove("show"),2600)}
+function saveFavorites(){try{localStorage.setItem("modu-village-favorites",JSON.stringify([...favorites]));}catch(_){} }
+function storeById(id){return STORES.find(s=>s.id===id)||STORES[0]}
+function imageOrPlaceholder(store, className=""){
+  if(store.photo) return `<img class="${className}" src="${escapeHtml(store.photo)}" alt="${escapeHtml(store.name)} 사진 예시" loading="lazy" onerror="this.style.display='none';this.parentElement.querySelector('.photo-placeholder').style.display='flex'">`;
+  return "";
+}
+function photoSurface(store, variant="card"){
+  return `<div class="${variant==='row'?'store-thumb':'store-card-image'}">${imageOrPlaceholder(store)}<div class="photo-placeholder" style="display:${store.photo?'none':'flex'}"><span style="font-size:2rem">${iconFor(store.category)}</span><span>사진 준비 중</span></div></div>`;
+}
+function tagsFor(store, max=3){
+  const vals=[];
+  const features=[["ramp",store.ramp],["door",store.door],["parking",store.parking],["restroom",store.restroom],["accessibleRestroom",store.accessibleRestroom]];
+  const labels={ramp:"경사로",door:"자동출입문",parking:"장애인 주차",restroom:"개방화장실",accessibleRestroom:"장애인화장실"};
+  for(const [key,val] of features){if(val && !["미확인","미확인 정보","미기재","확인 불가"].includes(val)) vals.push(`<span class="tag">${labels[key]} ${val}</span>`);}
+  if(!vals.length) vals.push('<span class="tag blue">접근성 정보 확인 중</span>');
+  return vals.slice(0,max).join("");
+}
+function storeCard(store){
+  return `<article class="store-card" tabindex="0" role="button" aria-label="${escapeHtml(store.name)} 상세정보 보기" data-store-id="${escapeHtml(store.id)}">
+    <div class="store-card-image">${imageOrPlaceholder(store)}<div class="photo-placeholder" style="display:${store.photo?'none':'flex'}"><span style="font-size:2rem">${iconFor(store.category)}</span><span>사진 준비 중</span></div><button class="favorite-btn ${favorites.has(store.id)?'saved':''}" data-favorite-id="${escapeHtml(store.id)}" aria-label="${favorites.has(store.id)?'즐겨찾기 해제':'즐겨찾기 추가'}">${favorites.has(store.id)?'♥':'♡'}</button></div>
+    <div class="store-card-body"><div class="store-card-top"><h3>${escapeHtml(store.name)}</h3><span class="distance">⌖ ${escapeHtml(store.distance||'위치 확인 필요')}</span></div><p class="store-desc">${escapeHtml(store.category)} · ${escapeHtml(store.type||store.category)}</p></div>
+  </article>`;
+}
+function storeRow(store){
+  return `<button class="store-row" data-store-id="${escapeHtml(store.id)}" aria-label="${escapeHtml(store.name)} 상세정보 보기">
+    ${photoSurface(store,'row')}
+    <div class="store-info"><strong>${escapeHtml(store.name)}</strong><span class="category-line">${escapeHtml(store.category)} · ${escapeHtml(store.distance||'위치 확인 필요')}</span></div>
+  </button>`;
+}
+function renderFilters(targetId,selected,handlerName){
+  const el=$("#"+targetId); if(!el)return;
+  el.innerHTML=CATEGORIES.map(c=>`<button class="filter-chip ${selected===c?'active':''}" data-category="${escapeHtml(c)}" data-filter-handler="${handlerName}">${escapeHtml(c)}</button>`).join("");
+}
+function renderHome(){const el=$("#homeStoreGrid");if(!el)return;el.innerHTML=STORES.slice(0,3).map(storeCard).join("");}
+function getFilteredStores(category,query=""){
+  const q=query.trim().toLowerCase();
+  return STORES.filter(s=>(category==="전체"||s.category===category)&&(!q||`${s.name} ${s.category} ${s.type} ${s.description}`.toLowerCase().includes(q)));
+}
+function renderStoreGrid(){const list=getFilteredStores(currentCategory,$("#storeSearch").value);const el=$("#storeGrid");el.innerHTML=list.length?list.map(storeCard).join(""):`<div class="empty-state" style="grid-column:1/-1"><div class="big">⌕</div><strong>검색 결과가 없어요.</strong><p>다른 검색어나 업종을 선택해 보세요.</p></div>`;}
+function renderMapList(){let list=getFilteredStores(mapCategory).slice().sort((a,b)=>a.name.localeCompare(b.name,'ko'));$("#mapResultCount").textContent=`주변 상점 ${list.length}곳`;$("#mapStoreList").innerHTML=list.map(storeRow).join("")||'<div class="empty-state">해당 업종의 상점이 아직 없어요.</div>';}
+function ensureMap(){
+  if(typeof L==="undefined"){ $("#map").innerHTML='<div style="padding:40px 24px;text-align:center;color:#587463">지도를 불러오지 못했습니다.<br>인터넷 연결을 확인해 주세요.</div>';return; }
+  if(!leafletMap){
+    leafletMap=L.map('map',{scrollWheelZoom:false,minZoom:13,maxZoom:18}).setView([37.3268,127.1180],14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(leafletMap);
+    markerLayer=L.layerGroup().addTo(leafletMap);
+    const points=STORES.filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)).map(s=>[s.lat,s.lng]);
+    if(points.length){leafletMap.fitBounds(L.latLngBounds(points).pad(0.10),{maxZoom:16}); if(leafletMap.getZoom()<14) leafletMap.setZoom(14);}
+  }
+  setTimeout(()=>leafletMap.invalidateSize(),100);
+  renderMarkers();
+}
+function renderMarkers(){
+  if(!leafletMap||!markerLayer)return;
+  markerLayer.clearLayers();
+  const list=getFilteredStores(mapCategory).filter(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng));
+  // 같은 건물 좌표를 공유하는 상점은 하나의 마커로 묶어 겹침을 방지합니다.
+  const groups=new Map();
+  list.forEach(store=>{
+    const key=`${store.lat.toFixed(5)},${store.lng.toFixed(5)}`;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(store);
+  });
+  groups.forEach(group=>{
+    const first=group[0];
+    const markerIconFiles={"음식점":"category-food.png","카페":"category-cafe.png","마트":"category-market.png","의료":"category-medical.png","이미용":"category-beauty.png"};
+    const pinContent=group.length>1?`<span class="map-pin-count">${group.length}</span>`:(markerIconFiles[first.category]?`<img class="map-pin-category-icon" src="images/icons/${markerIconFiles[first.category]}" alt="">`:`<span class="map-pin-fallback">${escapeHtml(iconFor(first.category))}</span>`);
+    const pin=L.divIcon({className:'',html:`<div class="map-pin" style="background:${first.color||'#4d9868'}">${pinContent}</div>`,iconSize:[34,40],iconAnchor:[17,37],popupAnchor:[0,-35]});
+    const marker=L.marker([first.lat,first.lng],{icon:pin}).addTo(markerLayer);
+    const items=group.map(store=>`<div style="padding:7px 0;border-bottom:1px solid #edf1e9"><strong style="color:#164d36">${escapeHtml(store.name)}</strong><br><span style="color:#718176;font-size:12px">${escapeHtml(store.category)}</span><br><button onclick="openStore('${escapeHtml(store.id)}')" style="margin-top:5px;border:0;border-radius:20px;background:#1f5b3a;color:#fff;padding:6px 10px;font-weight:700;cursor:pointer">상세정보 보기 →</button></div>`).join("");
+    marker.bindPopup(`<div style="min-width:170px;max-height:240px;overflow:auto"><strong style="color:#164d36">${escapeHtml(first.address.split(" ").slice(0,5).join(" "))}</strong><p style="font-size:12px;color:#718176;margin:3px 0 7px">${group.length}개 상점 · 건물 주소 기준 위치</p>${items}</div>`);
+  });
+}
+function openStore(id){
+  const store=storeById(id);
+  currentStoreId=store.id;
+  // 상세 화면을 열기 직전의 목록 화면을 기억합니다. 다른 경로에서 열렸다면 상점찾기로 돌아갑니다.
+  if(currentRoute!=='detail') previousRoute=(currentRoute==='map'||currentRoute==='stores')?currentRoute:'stores';
+  renderDetail(store);
+  navigate('detail');
+}
+function naverMapSearchUrl(store){
+  const placeId = NAVER_PLACE_IDS[store.id];
+  if (placeId) return `https://map.naver.com/p/entry/place/${placeId}`;
+  // Place ID가 없는 신규 상점에 한해서만 상점명으로 검색합니다.
+  return `https://map.naver.com/p/search/${encodeURIComponent(store.name)}`;
+}
+function renderDetailMiniMap(store){
+  const el=$("#detailMiniMap");
+  if(detailMiniMap){detailMiniMap.remove();detailMiniMap=null;}
+  if(!el)return;
+  if(typeof L==="undefined"||!Number.isFinite(store.lat)||!Number.isFinite(store.lng)){
+    el.innerHTML='<div class="detail-map-unavailable">주변 지도를 불러올 수 없습니다.<br>네이버 지도에서 위치를 확인해 주세요.</div>';
+    return;
+  }
+  detailMiniMap=L.map(el,{zoomControl:false,scrollWheelZoom:false,doubleClickZoom:false,dragging:false,keyboard:false,boxZoom:false,tap:false}).setView([store.lat,store.lng],17);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,
+    attribution:'&copy; OpenStreetMap contributors'
+  }).addTo(detailMiniMap);
+  L.circleMarker([store.lat,store.lng],{
+    radius:8,color:'#ffffff',weight:3,fillColor:'#1f5b3a',fillOpacity:1
+  }).addTo(detailMiniMap).bindTooltip(escapeHtml(store.name),{direction:'top',offset:[0,-8]});
+  setTimeout(()=>{if(detailMiniMap)detailMiniMap.invalidateSize();},80);
+}
+
+function renderDetail(store){
+  $("#detail-title").textContent=store.name;$("#detailCategory").textContent=`${store.category} · ${store.type||store.category}`;
+  $("#detailAddress").textContent=store.address||"주소 정보 확인 필요";
+  $("#detailNaverLink").href=naverMapSearchUrl(store);
+  const pic=store.photo?`<img src="${escapeHtml(store.photo)}" alt="${escapeHtml(store.name)} 사진" onerror="this.style.display='none'">`:'';
+  $("#detailGallery").innerHTML=`<div class="detail-main-photo">${pic}<div class="photo-placeholder" style="${store.photo?'display:none':''}"><span style="font-size:3rem">${iconFor(store.category)}</span><span>현장 사진 준비 중</span></div></div><div class="detail-small-photo detail-map-preview" data-open-detail-map role="button" tabindex="0" aria-label="${escapeHtml(store.name)} 주변 지도 확대 보기"><div id="detailMiniMap" class="detail-mini-map"></div><span class="detail-map-caption">매장 주변 · 지도 확대 보기</span></div>`;
+  setTimeout(()=>renderDetailMiniMap(store),120);
+  const featureData=[['ramp.png','출입구 경사로',store.ramp],['automatic-door.png','자동출입문',store.door],['accessible-parking.png','장애인 주차공간',store.parking],['open-restroom.png','개방화장실',store.restroom],['accessible-restroom.png','장애인화장실',store.accessibleRestroom],['elevator.png','엘리베이터',store.elevator]];
+  // 상세 접근성 정보는 확인된 항목만 O/X로 간단히 표시하고, 장문 설명은 노출하지 않습니다.
+  $("#detailFeatures").innerHTML=featureData.map(([icon,label,value])=>({icon,label,status:statusLabel(value)})).filter(item=>item.status).map(({icon,label,status})=>`<div class="feature"><div class="feature-icon"><img src="images/icons/${icon}" alt="" /></div><div class="feature-copy"><strong>${label}</strong><small>${status}</small></div></div>`).join('');
+  $("#detailFavorite").innerHTML=(favorites.has(store.id)?'♥ 즐겨찾기 해제':'♡ 즐겨찾기');
+  $$("[data-detail-tab]").forEach((b,i)=>b.classList.toggle('active',i===0));$$("[data-detail-panel]").forEach((p,i)=>p.classList.toggle('active',i===0));
+}
+function navigate(route){
+  if(!["home","map","stores","guide","about","detail"].includes(route))route="home";
+  if(route!=="detail")previousRoute=route;currentRoute=route;
+  $$(".page").forEach(p=>p.classList.toggle('active',p.id===`page-${route}`));
+  $$("[data-route]").forEach(el=>{const active=el.dataset.route===route;el.classList.toggle('active',active);if(el.classList.contains('nav-link')){if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');}});
+  $("#mainNav").classList.remove('open');$("#menuToggle").setAttribute('aria-expanded','false');
+  if(route==="map"){renderFilters('mapFilters',mapCategory,'map');renderMapList();ensureMap();}
+  if(route==="stores"){renderFilters('storeFilters',currentCategory,'stores');renderStoreGrid();}
+  if(route==="home")renderHome();
+  if(route==="detail")window.scrollTo({top:0,behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});
+  if(history.replaceState)history.replaceState(null,"",`#${route==='detail'?'store/'+currentStoreId:route}`);
+}
+function toggleFavorite(id){
+  if(favorites.has(id)){favorites.delete(id);showToast('즐겨찾기에서 삭제했어요.');}
+  else{favorites.add(id);showToast('즐겨찾기에 추가했어요.');}
+  saveFavorites();
+  renderHome();
+  if(currentRoute==='stores')renderStoreGrid();
+  if(currentRoute==='map')renderMapList();
+  if(currentRoute==='detail' && currentStoreId===id){
+    $('#detailFavorite').innerHTML=favorites.has(id)?'♥ 즐겨찾기 해제':'♡ 즐겨찾기';
+  }
+}
+function openSearch(){searchModalReturnRoute=currentRoute;$("#searchModal").classList.add('open');$("#modalSearchInput").value=$("#storeSearch")?.value||'';renderModalSearch($("#modalSearchInput").value);setTimeout(()=>$("#modalSearchInput").focus(),50)}
+function closeModal(id){$("#"+id).classList.remove('open')}
+function renderModalSearch(query){const list=getFilteredStores('전체',query);$("#modalSearchResults").innerHTML=list.length?list.map(storeRow).join(''):'<div class="empty-state">검색 결과가 없어요.</div>';}
+
+// 전체 클릭 이벤트: 메뉴, 카드, 필터, 즐겨찾기를 한 곳에서 처리합니다.
+document.addEventListener('click',event=>{
+  const routeEl=event.target.closest('[data-route]');if(routeEl){event.preventDefault();navigate(routeEl.dataset.route);return;}
+  const filterEl=event.target.closest('[data-category]');if(filterEl){const which=filterEl.dataset.filterHandler; if(which==='map'){mapCategory=filterEl.dataset.category;renderFilters('mapFilters',mapCategory,'map');renderMapList();renderMarkers();}else{currentCategory=filterEl.dataset.category;renderFilters('storeFilters',currentCategory,'stores');renderStoreGrid();}return;}
+  const favEl=event.target.closest('[data-favorite-id]');if(favEl){event.stopPropagation();toggleFavorite(favEl.dataset.favoriteId);return;}
+  const storeEl=event.target.closest('[data-store-id]');if(storeEl){if($("#searchModal").classList.contains('open'))closeModal('searchModal');openStore(storeEl.dataset.storeId);return;}
+  const detailTab=event.target.closest('[data-detail-tab]');if(detailTab){const name=detailTab.dataset.detailTab;$$("[data-detail-tab]").forEach(b=>b.classList.toggle('active',b===detailTab));$$("[data-detail-panel]").forEach(p=>p.classList.toggle('active',p.dataset.detailPanel===name));return;}
+  const closeEl=event.target.closest('[data-close-modal]');if(closeEl){closeModal(closeEl.dataset.closeModal);return;}
+});
+$("#menuToggle").addEventListener('click',()=>{const nav=$("#mainNav");const open=nav.classList.toggle('open');$("#menuToggle").setAttribute('aria-expanded',String(open));});
+$("#headerSearch").addEventListener('click',openSearch);
+$("#favoritesButton").addEventListener('click',()=>{const list=STORES.filter(s=>favorites.has(s.id));if(!list.length){showToast('아직 즐겨찾기한 상점이 없어요.');return;}$("#modalSearchResults").innerHTML=list.map(storeRow).join('');$("#modalSearchInput").value='';$("#searchModalTitle").textContent='즐겨찾기한 상점';$("#searchModal").classList.add('open');});
+$("#modalSearchInput").addEventListener('input',e=>{$("#searchModalTitle").textContent='상점 검색';renderModalSearch(e.target.value)});
+$("#storeSearch").addEventListener('input',renderStoreGrid);
+// 이름순 목록으로 통일하면서 정렬 선택 요소는 제거되었습니다. 혹시 요소가 있을 때만 연결합니다.
+const mapSortControl=$("#mapSort");
+if(mapSortControl) mapSortControl.addEventListener('change',renderMapList);
+$("#backFromDetail").addEventListener('click',()=>navigate((previousRoute==='map'||previousRoute==='stores')?previousRoute:'stores'));
+$("#detailFavorite").addEventListener('click',()=>toggleFavorite(currentStoreId));
+$("#detailMapButton").addEventListener('click',()=>{
+  const store=storeById(currentStoreId);
+  // 현재 지도 필터에서 이 상점이 숨겨지는 경우에만 전체 보기로 전환합니다.
+  if(mapCategory!=='전체' && mapCategory!==store.category){
+    mapCategory='전체';
+    renderFilters('mapFilters',mapCategory,'map');
+  }
+  navigate('map');
+  setTimeout(()=>{
+    if(leafletMap && Number.isFinite(store.lat) && Number.isFinite(store.lng)){
+      leafletMap.invalidateSize();
+      leafletMap.setView([store.lat,store.lng],16);
+      const marker=markerLayer&&markerLayer.getLayers().find(layer=>{
+        const ll=layer.getLatLng();
+        return Math.abs(ll.lat-store.lat)<0.00001 && Math.abs(ll.lng-store.lng)<0.00001;
+      });
+      if(marker) marker.openPopup();
+    }
+  },220);
+});
+$("#detailGallery").addEventListener('click',event=>{if(event.target.closest('[data-open-detail-map]'))$("#detailMapButton").click();});
+$("#detailGallery").addEventListener('keydown',event=>{if((event.key==='Enter'||event.key===' ')&&event.target.closest('[data-open-detail-map]')){event.preventDefault();$("#detailMapButton").click();}});
+$("#searchModal").addEventListener('click',e=>{if(e.target.id==='searchModal')closeModal('searchModal')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$(".modal-backdrop.open").forEach(m=>m.classList.remove('open'));$("#mainNav").classList.remove('open');}if(e.key==='Enter'&&e.target.closest('.store-card'))openStore(e.target.closest('.store-card').dataset.storeId)});
+
+// 첫 화면 렌더링
+renderHome();renderFilters('mapFilters',mapCategory,'map');renderFilters('storeFilters',currentCategory,'stores');
+// 주소창에 #map 등 해시가 있으면 해당 페이지를 표시합니다.
+const initialHash=decodeURIComponent(location.hash.replace(/^#/,''));
+if(initialHash.startsWith('store/')){const id=initialHash.slice(6);openStore(id)}else if(["home","map","stores","guide","about"].includes(initialHash)){navigate(initialHash)}
+</script>
+</body>
+</html>
